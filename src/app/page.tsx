@@ -114,7 +114,7 @@ export default function Home() {
   const handleExport = () => {
     if (!resultado) return;
     const buffer = exportarPlanilha(resultado);
-    const blob = new Blob([buffer], {
+    const blob = new Blob([buffer as any], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     });
     const url = URL.createObjectURL(blob);
