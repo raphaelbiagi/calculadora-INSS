@@ -338,7 +338,7 @@ describe("exportarPlanilha", () => {
       sobreposicoes: [],
     };
 
-    const buffer = exportarPlanilha(resultado);
+    const buffer = exportarPlanilha(resultado.periodos, resultado);
     expect(buffer).toBeInstanceOf(Uint8Array);
     expect(buffer.length).toBeGreaterThan(0);
 
@@ -368,7 +368,7 @@ describe("exportarPlanilha", () => {
       ],
     };
 
-    const buffer = exportarPlanilha(resultado);
+    const buffer = exportarPlanilha(resultado.periodos, resultado);
     const wb = XLSX.read(buffer, { type: "array" });
     expect(wb.SheetNames).toContain("Sobreposições");
   });
@@ -381,7 +381,7 @@ describe("exportarPlanilha", () => {
       sobreposicoes: [],
     };
 
-    const buffer = exportarPlanilha(resultado);
+    const buffer = exportarPlanilha(resultado.periodos, resultado);
     const wb = XLSX.read(buffer, { type: "array" });
     const resumoRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(
       wb.Sheets["Resumo"]

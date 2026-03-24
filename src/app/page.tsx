@@ -5,6 +5,7 @@ import {
   calcularTempoContribuicao,
   importarPlanilha,
   exportarPlanilha,
+  calcularPeriodo,
 } from "@/lib/contribuicao";
 import type {
   VinculoEmpregaticio,
@@ -113,7 +114,7 @@ export default function Home() {
   // --- Export Excel ---
   const handleExport = () => {
     if (!resultado) return;
-    const buffer = exportarPlanilha(resultado);
+    const buffer = exportarPlanilha(vinculos, resultado);
     const blob = new Blob([buffer as any], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     });
@@ -266,8 +267,10 @@ export default function Home() {
                       </tr>
                     ) : (
                       vinculos.map((v, i) => {
-                        const periodo = resultado?.periodos[i];
-                        const tempo = periodo?.tempo;
+                        const tempo =
+                          v.dataInicial && v.dataFinal
+                            ? calcularPeriodo(v.dataInicial, v.dataFinal)
+                            : null;
                         return (
                           <tr key={i}>
                             <td className="empresa-name">{v.empresa}</td>

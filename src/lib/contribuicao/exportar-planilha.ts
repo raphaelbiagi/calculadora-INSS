@@ -1,5 +1,13 @@
 import * as XLSX from "xlsx";
 import type { ResultadoCalculo } from "./types";
+import { calcularPeriodo } from "./calcular-periodo";
+
+/** Interface estendida para suportar nome da empresa ao exportar */
+export interface VinculoExport {
+  empresa?: string;
+  dataInicial: string;
+  dataFinal: string;
+}
 
 /**
  * Formata uma data YYYY-MM-DD para DD/MM/YYYY (padrão brasileiro).
@@ -12,44 +20,43 @@ function formatarDataBR(dateStr: string): string {
 /**
  * Exporta o resultado do cálculo de contribuição para um arquivo Excel (.xlsx).
  *
- * O arquivo gerado contém duas abas:
+ * O arquivo gerado contém abas:
+ * **Aba "Vínculos"**: Lista cada período original com Empresa, Datas e Tempo.
+ * **Aba "Resumo"**: Contém o tempo total bruto e normalizado.
+ * **Aba "Sobreposições"**: Se houver.
  *
- * **Aba "Vínculos"**: Lista cada período individual com:
- * - Data Inicial, Data Final, Anos, Meses, Dias
- *
- * **Aba "Resumo"**: Contém o tempo total normalizado:
- * - Total de Anos, Meses e Dias
- *
- * Se houver sobreposições detectadas, uma terceira aba "Sobreposições" é incluída.
- *
- * @param resultado - Objeto ResultadoCalculo com os dados calculados
+ * @param vinculos - Array original de vínculos (usado para exibir empresa e período não-mesclado)
+ * @param resultado - Objeto ResultadoCalculo com totais e sobreposições
  * @returns Buffer (Uint8Array) do arquivo .xlsx pronto para download
- *
- * @example
- * const buffer = exportarPlanilha(resultado);
- * // No browser:
- * const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
- * const url = URL.createObjectURL(blob);
- * // Criar link de download...
  */
-export function exportarPlanilha(resultado: ResultadoCalculo): Uint8Array {
+export function exportarPlanilha(
+  vinculos: VinculoExport[],
+  resultado: ResultadoCalculo
+): Uint8Array {
   const workbook = XLSX.utils.book_new();
 
-  // --- Aba "Vínculos" ---
-  const vinculosData = resultado.periodos.map((p) => ({
-    "Data Inicial": formatarDataBR(p.dataInicial),
-    "Data Final": formatarDataBR(p.dataFinal),
-    Anos: p.tempo.anos,
-    Meses: p.tempo.meses,
-    Dias: p.tempo.dias,
-  }));
+  // --- Aba "Vínculos" (Usa os vínculos originais e calcula tempo individual) ---
+  const vinculosData = vinculos.map((v) => {
+    const tempo = calcularPeriodo(v.dataInicial, v.dataFinal);
+    return {
+      "Vínculo / Empresa": v.empresa || "Sem nome",
+      "Data Inicial": formatarDataBR(v.dataInicial),
+      "Data Final": formatarDataBR(v.dataFinal),
+      "Tempo de Contribuição": `${tempo.anos}a ${tempo.meses}m ${tempo.dias}d`,
+      Anos: tempo.anos,
+      Meses: tempo.meses,
+      Dias: tempo.dias,
+    };
+  });
 
   const vinculosSheet = XLSX.utils.json_to_sheet(vinculosData);
 
   // Definir largura das colunas para melhor legibilidade
   vinculosSheet["!cols"] = [
+    { wch: 30 }, // Vínculo / Empresa
     { wch: 15 }, // Data Inicial
     { wch: 15 }, // Data Final
+    { wch: 25 }, // Tempo de Contribuição
     { wch: 8 }, // Anos
     { wch: 8 }, // Meses
     { wch: 8 }, // Dias
